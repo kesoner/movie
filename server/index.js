@@ -3,6 +3,7 @@ import cors from 'cors';
 import Database from 'better-sqlite3';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import crypto from 'crypto';
 import { getHotRanking, getContentBasedRecommendations } from './recommendation.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -34,14 +35,33 @@ const mapMovie = (row) => ({
     cast: [],
 });
 
+// --- Password hashing (Node built-in scrypt, no extra dependency) ---
+function hashPassword(password) {
+    const salt = crypto.randomBytes(16);
+    const hash = crypto.scryptSync(password, salt, 64);
+    return ['scrypt', salt.toString('base64'), hash.toString('base64')].join('$');
+}
+
+function verifyPassword(password, stored) {
+    if (typeof stored !== 'string') return false;
+    const [scheme, saltB64, hashB64] = stored.split('$');
+    if (scheme !== 'scrypt' || !saltB64 || !hashB64) return false;
+    const expected = Buffer.from(hashB64, 'base64');
+    const actual = crypto.scryptSync(password, Buffer.from(saltB64, 'base64'), expected.length);
+    return crypto.timingSafeEqual(actual, expected);
+}
+
 // --- API Endpoints ---
 
 // POST /api/users/register
 app.post('/api/users/register', (req, res) => {
     const { username, email, password, preferences } = req.body;
+    if (typeof password !== 'string' || password.length < 8) {
+        return res.status(400).json({ error: '密碼至少需要 8 個字元' });
+    }
     try {
         const stmt = db.prepare('INSERT INTO users (username, email, password, preferences) VALUES (?, ?, ?, ?)');
-        const info = stmt.run(username, email, password, JSON.stringify(preferences || []));
+        const info = stmt.run(username, email, hashPassword(password), JSON.stringify(preferences || []));
         res.json({ id: info.lastInsertRowid, username, email, preferences });
     } catch (err) {
         if (err.message.includes('UNIQUE')) return res.status(409).json({ error: 'Email already exists' });
@@ -54,8 +74,8 @@ app.post('/api/users/register', (req, res) => {
 app.post('/api/users/login', (req, res) => {
     const { email, password } = req.body;
     try {
-        const row = db.prepare('SELECT * FROM users WHERE email = ? AND password = ?').get(email, password);
-        if (row) {
+        const row = db.prepare('SELECT * FROM users WHERE email = ?').get(email);
+        if (row && typeof password === 'string' && verifyPassword(password, row.password)) {
             let prefs = [];
             try { prefs = JSON.parse(row.preferences); } catch (e) { }
 

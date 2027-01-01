@@ -29,8 +29,11 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 
-# Database (optional - remove if you want to include)
-# database/*.sqlite
+# Database: build it locally with the scripts in README
+database/*.sqlite
+
+# Posters are loaded from their original URLs; local copies are not committed
+public/posters/
 
 # Python
 __pycache__/

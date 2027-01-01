@@ -43,7 +43,18 @@
 npm install
 ```
 
-### 2. 設定環境變數
+### 2. 建立資料庫
+
+資料庫檔不放在 Git 裡，第一次執行前先用 `all_movies_detailed.json` 建立：
+
+```bash
+node scripts/import_sqlite.js
+node scripts/init_users.js
+```
+
+海報直接從原始網址載入，不需要下載到本機。
+
+### 3. 設定環境變數
 
 編輯 `.env.local` 檔案，設定你的 Gemini API Key（用於 AI 影評功能）：
 
@@ -51,7 +62,7 @@ npm install
 GEMINI_API_KEY=your_api_key_here
 ```
 
-### 3. 啟動後端 API Server
+### 4. 啟動後端 API Server
 
 **開啟第一個終端機視窗：**
 
@@ -65,7 +76,7 @@ Connected to SQLite database.
 Backend server running at http://localhost:3001
 ```
 
-### 4. 啟動前端開發伺服器
+### 5. 啟動前端開發伺服器
 
 **開啟第二個終端機視窗：**
 
@@ -80,7 +91,7 @@ VITE v6.x.x  ready in xxx ms
 ➜  Local:   http://localhost:3000/
 ```
 
-### 5. 開啟瀏覽器
+### 6. 開啟瀏覽器
 
 前往 **http://localhost:3000** 即可使用應用程式！
 
